@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>기술·가정 퀴즈</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+/* ─────────────────────────────────────────
+   RESET & ROOT VARIABLES
+───────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* dark theme */
+  --bg:        #0f1117;
+  --surface:   #1a1d27;
+  --surface-2: #22263a;
+  --primary:   #4f8ef7;
+  --primary-h: #6aa0ff;
+  --correct:   #22c55e;
+  --wrong:     #ef4444;
+  --warn:      #f59e0b;
+  --text:      #e2e8f0;
+  --text-sub:  #94a3b8;
+  --border:    #2d3148;
+
+  /* category */
+  --tech:   #5b8dee;
+  --life:   #43c89e;
+  --energy: #f9a825;
+  --home:   #f06292;
+
+  /* typography */
+  --font-base:  'Nanum Gothic', sans-serif;
+  --font-title: 'Black Han Sans', sans-serif;
+
+  /* radii */
+  --r-sm: 8px;
+  --r-md: 14px;
+  --r-lg: 20px;
+
+  /* timer ring: r=22, viewBox 52×52 */
+  --timer-circ: 138.23;
+}
+
+html { font-size: 16px; }
+
+body {
+  font-family: var(--font-base);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+}
+
+#app {
+  width: 100%;
+  max-width: 640px;
+  min-height: 100dvh;
+  background: var(--surface);
+  position: relative;
+}
+
+/* ─────────────────────────────────────────
+   SECTIONS / VIEW TRANSITIONS
+───────────────────────────────────────── */
+section {
+  display: none;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: 24px 20px 48px;
+  overflow-y: auto;
+}
+section.active {
+  display: flex;
+  animation: fadeUp .2s ease;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─────────────────────────────────────────
+   FLASH OVERLAY
+───────────────────────────────────────── */
+#flash-overlay {
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 900;
+  opacity: 0;
+}
+#flash-overlay.flash-correct { background: var(--correct); animation: flashOut .32s ease forwards; }
+#flash-overlay.flash-wrong   { background: var(--wrong);   animation: flashOut .32s ease forwards; }
+@keyframes flashOut {
+  0%   { opacity: .3; }
+  100% { opacity: 0; }
+}
+
+/* ─────────────────────────────────────────
+   TYPOGRAPHY
+───────────────────────────────────────── */
+h1 { font-family: var(--font-title); font-size: 2rem; line-height: 1.2; }
+h2 { font-family: var(--font-title); font-size: 1.5rem; }
+h3 { font-size: 1rem; font-weight: 700; color: var(--text-sub);
+     text-transform: uppercase; letter-spacing: .06em; }
+
+/* ─────────────────────────────────────────
+   BUTTONS
+───────────────────────────────────────── */
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  border: none; border-radius: var(--r-md); cursor: pointer;
+  font-family: var(--font-base); font-size: .95rem; font-weight: 700;
+  padding: 14px 18px; transition: transform .13s, opacity .15s, background .18s;
+  user-select: none; text-align: center;
+}
+.btn:active { transform: scale(.96); }
+.btn:disabled { opacity: .38; cursor: not-allowed; transform: none !important; }
+
+.btn-primary  { background: var(--primary); color: #fff; width: 100%; font-size: 1rem; padding: 16px; }
+.btn-primary:hover:not(:disabled) { background: var(--primary-h); }
+
+.btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover:not(:disabled) { background: #262b40; }
+
+.btn-outline { background: transparent; color: var(--primary); border: 1.5px solid var(--primary); }
+.btn-outline:hover:not(:disabled) { background: rgba(79,142,247,.1); }
+
+.btn-ghost { background: transparent; color: var(--text-sub); border: 1px solid var(--border); }
+.btn-ghost:hover:not(:disabled) { color: var(--text); border-color: var(--text-sub); }
+
+.btn-danger { background: rgba(239,68,68,.12); color: var(--wrong); border: 1px solid rgba(239,68,68,.3); }
+.btn-danger:hover:not(:disabled) { background: rgba(239,68,68,.22); }
+
+/* ─────────────────────────────────────────
+   INPUT
+───────────────────────────────────────── */
+.field-group { display: flex; flex-direction: column; gap: 8px; }
+.field-label { font-size: .8rem; font-weight: 800; color: var(--text-sub);
+               text-transform: uppercase; letter-spacing: .06em; }
+
+input[type="text"] {
+  background: var(--surface-2); border: 1.5px solid var(--border);
+  border-radius: var(--r-sm); color: var(--text); font-family: var(--font-base);
+  font-size: 1rem; padding: 12px 14px; outline: none; width: 100%;
+  transition: border-color .2s;
+}
+input[type="text"]:focus { border-color: var(--primary); }
+input[type="text"]::placeholder { color: var(--text-sub); }
+
+/* ─────────────────────────────────────────
+   CATEGORY BADGE
+───────────────────────────────────────── */
+.cat-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: .78rem; font-weight: 800; padding: 4px 10px;
+  border-radius: 99px; border: 1px solid;
+  white-space: nowrap;
+}
+
+/* ─────────────────────────────────────────
+   GRADE BADGE
+───────────────────────────────────────── */
+.grade-badge {
+  width: 54px; height: 54px; border-radius: 50%; border: 2.5px solid;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--font-title); font-size: 1.6rem;
+}
+.grade-badge-lg { width: 80px; height: 80px; font-size: 2.4rem; }
+.grade-s  { color: #ffd700; border-color: #ffd700; background: rgba(255,215,0,.12); }
+.grade-a  { color: var(--primary); border-color: var(--primary); background: rgba(79,142,247,.12); }
+.grade-b  { color: var(--correct); border-color: var(--correct); background: rgba(34,197,94,.12); }
+.grade-c  { color: var(--warn);    border-color: var(--warn);    background: rgba(245,158,11,.12); }
+.grade-d  { color: var(--wrong);   border-color: var(--wrong);   background: rgba(239,68,68,.12); }
+
+/* ─────────────────────────────────────────
+   HOME SCREEN  (#home)
+───────────────────────────────────────── */
+#home { justify-content: flex-start; gap: 24px; padding-top: 28px; }
+
+.home-logo { text-align: center; }
+.home-logo .logo-icon { font-size: 3.2rem; display: block; margin-bottom: 8px; }
+.home-logo h1 { margin-bottom: 4px; }
+.home-logo p { color: var(--text-sub); font-size: .9rem; }
+
+.home-card {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--r-lg); padding: 22px;
+  display: flex; flex-direction: column; gap: 18px;
+}
+
+/* ── 홈: 카테고리 카드 그리드 ── */
+.home-section-label {
+  font-size: .78rem; font-weight: 800; color: var(--text-sub);
+  text-transform: uppercase; letter-spacing: .06em;
+}
+.cat-cards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cat-card {
+  background: var(--surface-2); border: 1.5px solid var(--border);
+  border-radius: var(--r-lg); padding: 20px 10px 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  cursor: pointer; font-family: var(--font-base);
+  transition: transform .15s, border-color .18s, background .18s;
+  position: relative; overflow: hidden;
+}
+.cat-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+}
+.cat-card[data-cat="tech"]::before   { background: var(--tech); }
+.cat-card[data-cat="life"]::before   { background: var(--life); }
+.cat-card[data-cat="energy"]::before { background: var(--energy); }
+.cat-card[data-cat="home"]::before   { background: var(--home); }
+.cat-card .cc-icon  { font-size: 2rem; line-height: 1; }
+.cat-card .cc-name  { font-size: .88rem; font-weight: 800; color: var(--text); text-align: center; line-height: 1.3; }
+.cat-card .cc-sub   { font-size: .72rem; color: var(--text-sub); text-align: center; }
+.cat-card:hover, .cat-card:focus { transform: translateY(-2px); outline: none; }
+.cat-card[data-cat="tech"]:hover   { border-color: var(--tech);   background: rgba(91,141,238,.12); }
+.cat-card[data-cat="life"]:hover   { border-color: var(--life);   background: rgba(67,200,158,.12); }
+.cat-card[data-cat="energy"]:hover { border-color: var(--energy); background: rgba(249,168,37,.12); }
+.cat-card[data-cat="home"]:hover   { border-color: var(--home);   background: rgba(240,98,146,.12); }
+
+/* ── 홈: 미니 리더보드 ── */
+.mini-lb { display: flex; flex-direction: column; gap: 10px; }
+.mini-lb-title {
+  font-size: .78rem; font-weight: 800; color: var(--text-sub);
+  text-transform: uppercase; letter-spacing: .06em;
+}
+.mini-lb-board {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--r-md); overflow: hidden;
+}
+.mini-lb-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 14px; border-bottom: 1px solid var(--border);
+}
+.mini-lb-item:last-child { border-bottom: none; }
+.mini-lb-rank  { font-size: 1.1rem; min-width: 26px; text-align: center; }
+.mini-lb-info  { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.mini-lb-name  { font-size: .85rem; font-weight: 800; }
+.mini-lb-meta  { font-size: .72rem; color: var(--text-sub); }
+.mini-lb-score { font-family: var(--font-title); font-size: 1rem; color: var(--primary); }
+.mini-lb-empty {
+  padding: 16px 14px; text-align: center;
+  color: var(--text-sub); font-size: .84rem;
+}
+
+/* ─────────────────────────────────────────
+   QUIZ SCREEN  (#quiz)
+───────────────────────────────────────── */
+#quiz { padding: 0; gap: 0; }
+
+.quiz-header {
+  padding: 14px 20px 12px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px;
+  position: sticky; top: 0; z-index: 10;
+}
+.quiz-progress { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.quiz-progress-top { display: flex; justify-content: space-between; font-size: .82rem; font-weight: 700; }
+.q-score-txt { color: var(--text-sub); }
+.progress-track { height: 5px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+.progress-fill  { height: 100%; background: var(--primary); border-radius: 99px; transition: width .4s ease; }
+
+.timer-wrap { position: relative; width: 52px; height: 52px; flex-shrink: 0; }
+.timer-ring { width: 52px; height: 52px; }
+.timer-bg { fill: none; stroke: var(--surface-2); stroke-width: 4; }
+.timer-fg {
+  fill: none; stroke: var(--primary); stroke-width: 4; stroke-linecap: round;
+  stroke-dasharray: 138.23; stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1s linear, stroke .25s;
+}
+.timer-num {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-title); font-size: .9rem; pointer-events: none;
+}
+
+.quiz-body { padding: 18px 20px 14px; display: flex; flex-direction: column; gap: 12px; }
+.question-text { font-size: 1.08rem; font-weight: 700; line-height: 1.7; color: var(--text); }
+
+.options-grid { padding: 0 20px 28px; display: flex; flex-direction: column; gap: 9px; }
+.option-btn {
+  background: var(--surface-2); border: 1.5px solid var(--border);
+  border-radius: var(--r-md); color: var(--text); cursor: pointer;
+  font-family: var(--font-base); font-size: .92rem; font-weight: 700;
+  padding: 13px 16px; text-align: left; line-height: 1.4;
+  transition: transform .12s, border-color .15s, background .15s;
+}
+.option-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: rgba(79,142,247,.1);
+  transform: translateX(3px);
+}
+.option-btn:active:not(:disabled) { transform: scale(.97); }
+.option-btn:disabled { cursor: default; }
+.option-btn.is-correct { background: rgba(34,197,94,.15); border-color: var(--correct); color: var(--correct); }
+.option-btn.is-wrong   { background: rgba(239,68,68,.15);  border-color: var(--wrong);   color: var(--wrong);   }
+
+/* ─────────────────────────────────────────
+   FEEDBACK SCREEN  (#feedback)
+───────────────────────────────────────── */
+#feedback { align-items: center; justify-content: space-between; gap: 16px; }
+
+.fb-top { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 6px; }
+.fb-icon-wrap {
+  width: 84px; height: 84px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2.8rem;
+}
+.fb-icon-wrap.correct { background: rgba(34,197,94,.18); }
+.fb-icon-wrap.wrong   { background: rgba(239,68,68,.18); }
+.fb-icon-wrap.timeout { background: rgba(245,158,11,.18); }
+.fb-label { font-family: var(--font-title); font-size: 1.8rem; }
+.fb-label.correct { color: var(--correct); }
+.fb-label.wrong   { color: var(--wrong); }
+.fb-label.timeout { color: var(--warn); }
+
+.fb-card {
+  width: 100%;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--r-lg); padding: 18px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.fb-question { font-size: .9rem; color: var(--text-sub); line-height: 1.55; }
+.fb-answers  { display: flex; flex-direction: column; gap: 7px; }
+.fb-answer {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 9px 12px; border-radius: var(--r-sm);
+  font-size: .87rem; font-weight: 700; line-height: 1.4;
+}
+.fb-answer.correct { background: rgba(34,197,94,.14); color: var(--correct); }
+.fb-answer.wrong   { background: rgba(239,68,68,.14);  color: var(--wrong); }
+.fb-answer.timeout { background: rgba(245,158,11,.14); color: var(--warn); }
+.fb-answer-mark    { flex-shrink: 0; }
+.fb-expl {
+  font-size: .86rem; color: var(--text-sub); line-height: 1.6;
+  border-top: 1px solid var(--border); padding-top: 10px;
+}
+
+.fb-bottom { width: 100%; }
+
+/* ─────────────────────────────────────────
+   CAT-RESULT SCREEN  (#cat-result)
+───────────────────────────────────────── */
+#cat-result { gap: 20px; }
+
+.cr-header { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.cr-score-row { display: flex; align-items: baseline; gap: 5px; margin-top: 4px; }
+.cr-score-big { font-family: var(--font-title); font-size: 3.2rem; line-height: 1; }
+.cr-score-max { color: var(--text-sub); font-size: 1.2rem; }
+
+.ox-list { list-style: none; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+.ox-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--r-sm); padding: 11px 13px;
+  font-size: .87rem; line-height: 1.5;
+}
+.ox-mark {
+  flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-title); font-size: .8rem; margin-top: 1px;
+}
+.ox-item.correct .ox-mark { background: rgba(34,197,94,.18); color: var(--correct); }
+.ox-item.wrong   .ox-mark { background: rgba(239,68,68,.18);  color: var(--wrong); }
+
+.cr-actions { display: flex; flex-direction: column; gap: 8px; }
+
+/* ─────────────────────────────────────────
+   FINAL-RESULT SCREEN  (#final-result)
+───────────────────────────────────────── */
+#final-result { gap: 22px; }
+
+.fr-header {
+  text-align: center; display: flex; flex-direction: column;
+  align-items: center; gap: 8px; position: relative;
+}
+.fr-subtitle { font-size: .82rem; color: var(--text-sub); text-transform: uppercase; letter-spacing: .08em; font-weight: 800; }
+.fr-player   { font-size: .95rem; color: var(--text-sub); }
+.fr-player strong { color: var(--text); font-size: 1.15rem; }
+.fr-score-row { display: flex; align-items: baseline; gap: 5px; }
+.fr-score-big { font-family: var(--font-title); font-size: 3.8rem; line-height: 1; color: var(--primary); }
+.fr-score-max { color: var(--text-sub); font-size: 1.3rem; }
+.fr-meta { color: var(--text-sub); font-size: .85rem; }
+.fr-rank { color: var(--warn); font-weight: 800; font-size: .9rem; }
+
+.cat-chart-wrap {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--r-lg); padding: 18px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.chart-row  { display: flex; flex-direction: column; gap: 5px; }
+.chart-top  { display: flex; justify-content: space-between; align-items: center; }
+.chart-lbl  { font-size: .87rem; font-weight: 700; }
+.chart-pts  { font-size: .82rem; color: var(--text-sub); }
+.chart-track { height: 9px; background: var(--surface); border-radius: 99px; overflow: hidden; }
+.chart-fill  { height: 100%; width: 0; border-radius: 99px; transition: width .85s cubic-bezier(.4,0,.2,1); }
+
+.fr-actions { display: flex; flex-direction: column; gap: 8px; }
+
+/* ─────────────────────────────────────────
+   LEADERBOARD SCREEN  (#leaderboard)
+───────────────────────────────────────── */
+#leaderboard { gap: 18px; }
+
+.lb-header { display: flex; align-items: center; gap: 10px; }
+.lb-header h2 { flex: 1; }
+.lb-back { background: none; border: none; color: var(--text-sub); cursor: pointer;
+           font-family: var(--font-base); font-size: .85rem; padding: 6px 8px;
+           border-radius: var(--r-sm); transition: all .15s; }
+.lb-back:hover { color: var(--text); background: var(--surface-2); }
+
+.lb-list { list-style: none; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+.lb-item {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--r-md); padding: 13px 15px; transition: border-color .2s;
+}
+.lb-item.my-record { border-color: var(--primary); background: rgba(79,142,247,.09); }
+.lb-rank { font-family: var(--font-title); font-size: 1.2rem; min-width: 30px; text-align: center; }
+.lb-info { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.lb-name { font-weight: 800; font-size: .9rem; }
+.lb-meta { color: var(--text-sub); font-size: .78rem; }
+.lb-score { font-family: var(--font-title); font-size: 1.1rem; color: var(--primary); text-align: right; }
+.lb-score small { font-family: var(--font-base); font-size: .7rem; color: var(--text-sub); }
+.lb-empty { color: var(--text-sub); text-align: center; padding: 48px 0; font-size: .95rem; }
+
+.lb-foot { display: flex; flex-direction: column; gap: 8px; }
+
+/* ─────────────────────────────────────────
+   WRONG NOTE SCREEN  (#wrong-note)
+───────────────────────────────────────── */
+#wrong-note { gap: 18px; }
+
+.wn-header { display: flex; align-items: center; gap: 10px; }
+.wn-header h2 { flex: 1; }
+.wn-count-badge {
+  background: rgba(239,68,68,.14); color: var(--wrong);
+  border-radius: 99px; padding: 3px 10px;
+  font-size: .78rem; font-weight: 800;
+}
+.wn-back { background: none; border: none; color: var(--text-sub); cursor: pointer;
+           font-family: var(--font-base); font-size: .85rem; padding: 6px 8px;
+           border-radius: var(--r-sm); transition: all .15s; }
+.wn-back:hover { color: var(--text); background: var(--surface-2); }
+
+.wn-list { display: flex; flex-direction: column; gap: 14px; flex: 1; }
+.wn-card {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--r-lg); padding: 16px;
+  display: flex; flex-direction: column; gap: 11px;
+}
+.wn-card-top { display: flex; justify-content: space-between; align-items: center; }
+.wn-seq {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 99px; padding: 2px 8px;
+  font-size: .72rem; color: var(--text-sub);
+}
+.wn-question { font-weight: 700; font-size: .92rem; line-height: 1.55; }
+.wn-answers  { display: flex; flex-direction: column; gap: 6px; }
+.wn-answer {
+  padding: 8px 11px; border-radius: var(--r-sm);
+  font-size: .84rem; font-weight: 700; line-height: 1.4;
+}
+.wn-answer.correct { background: rgba(34,197,94,.14); color: var(--correct); }
+.wn-answer.wrong   { background: rgba(239,68,68,.14);  color: var(--wrong); }
+.wn-answer.timeout { background: rgba(245,158,11,.14); color: var(--warn); }
+.wn-expl {
+  font-size: .84rem; color: var(--text-sub); line-height: 1.6;
+  border-top: 1px solid var(--border); padding-top: 9px;
+}
+.wn-empty { color: var(--text-sub); text-align: center; padding: 48px 0; font-size: .95rem; }
+.wn-foot  { display: flex; flex-direction: column; gap: 8px; }
+
+/* ─────────────────────────────────────────
+   RESPONSIVE
+───────────────────────────────────────── */
+@media (min-width: 480px) {
+  .cr-actions, .fr-actions, .wn-foot, .lb-foot { flex-direction: row; flex-wrap: wrap; }
+  .cr-actions .btn, .fr-actions .btn, .wn-foot .btn, .lb-foot .btn {
+    flex: 1; min-width: 130px;
+  }
+  /* btn-primary keeps full width */
+  .cr-actions .btn-primary, .fr-actions .btn-primary,
+  .wn-foot .btn-primary, .lb-foot .btn-primary { flex: 0 0 100%; }
+}
+@media (min-width: 640px) {
+  section { padding: 32px 32px 56px; }
+  #quiz    { padding: 0; }
+  .quiz-header  { padding: 18px 32px 14px; }
+  .quiz-body    { padding: 22px 32px 16px; }
+  .options-grid { padding: 0 32px 32px; }
+  h1 { font-size: 2.4rem; }
+}
+  </style>
+</head>
+<body>
+
+<!-- Full-screen flash overlay for correct / wrong feedback -->
+<div id="flash-overlay"></div>
+
+<div id="app">
+
+  <!-- ①  HOME ─────────────────────────────── -->
+  <section id="home" class="active">
+    <div class="home-logo">
+      <span class="logo-icon">📚</span>
+      <h1>기술·가정 퀴즈</h1>
+      <p>2015 개정 교육과정 · 중학교 기술·가정</p>
+    </div>
+
+    <!-- 닉네임 -->
+    <div class="field-group">
+      <label class="field-label">닉네임 (선택)</label>
+      <input id="name-input" type="text" placeholder="닉네임을 입력하세요" maxlength="12" />
+    </div>
+
+    <!-- 카테고리 카드 (클릭 → 즉시 해당 카테고리 10문제 시작) -->
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <p class="home-section-label">카테고리 선택 · 10문제</p>
+      <div class="cat-cards-grid">
+        <button class="cat-card" data-cat="tech">
+          <span class="cc-icon">⚙️</span>
+          <span class="cc-name">기술 시스템</span>
+          <span class="cc-sub">제조·건설·수송·발명</span>
+        </button>
+        <button class="cat-card" data-cat="life">
+          <span class="cc-icon">🌱</span>
+          <span class="cc-name">생명 기술</span>
+          <span class="cc-sub">농업·식품·환경</span>
+        </button>
+        <button class="cat-card" data-cat="energy">
+          <span class="cc-icon">⚡</span>
+          <span class="cc-name">에너지·전기·전자</span>
+          <span class="cc-sub">회로·에너지 변환</span>
+        </button>
+        <button class="cat-card" data-cat="home">
+          <span class="cc-icon">🏠</span>
+          <span class="cc-name">가정생활과 안전</span>
+          <span class="cc-sub">발달·식의주·소비</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 전체 도전 40문제 버튼 -->
+    <button id="all-mode-btn" class="btn btn-primary">전체 도전 40문제 →</button>
+
+    <!-- 미니 리더보드 (상위 3위) -->
+    <div class="mini-lb">
+      <p class="mini-lb-title">🏆 리더보드 TOP 3</p>
+      <div class="mini-lb-board" id="mini-lb-board"></div>
+    </div>
+  </section>
+
+  <!-- ②  QUIZ ─────────────────────────────── -->
+  <section id="quiz">
+    <!-- sticky header -->
+    <div class="quiz-header">
+      <div class="quiz-progress">
+        <div class="quiz-progress-top">
+          <span id="q-num">1 / 10</span>
+          <span class="q-score-txt" id="q-score-txt">0점</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="timer-wrap">
+        <svg class="timer-ring" viewBox="0 0 52 52" aria-hidden="true">
+          <circle class="timer-bg" cx="26" cy="26" r="22"/>
+          <circle class="timer-fg" id="timer-fg" cx="26" cy="26" r="22"
+                  transform="rotate(-90 26 26)"/>
+        </svg>
+        <span class="timer-num" id="timer-num">30</span>
+      </div>
+    </div>
+
+    <!-- question -->
+    <div class="quiz-body">
+      <span class="cat-badge" id="q-cat-badge"></span>
+      <p class="question-text" id="q-text"></p>
+    </div>
+
+    <!-- options -->
+    <div class="options-grid" id="options-grid"></div>
+  </section>
+
+  <!-- ③  FEEDBACK ─────────────────────────── -->
+  <section id="feedback">
+    <div class="fb-top">
+      <div class="fb-icon-wrap" id="fb-icon-wrap"><span id="fb-icon-emoji"></span></div>
+      <p class="fb-label" id="fb-label"></p>
+    </div>
+
+    <div class="fb-card">
+      <p class="fb-question" id="fb-question"></p>
+      <div class="fb-answers" id="fb-answers"></div>
+      <p class="fb-expl" id="fb-expl"></p>
+    </div>
+
+    <div class="fb-bottom">
+      <button id="fb-next-btn" class="btn btn-primary">다음 문제 →</button>
+    </div>
+  </section>
+
+  <!-- ④  CAT-RESULT ───────────────────────── -->
+  <section id="cat-result">
+    <div class="cr-header">
+      <span class="cat-badge" id="cr-badge"></span>
+      <div class="cr-score-row">
+        <span class="cr-score-big" id="cr-score">0</span>
+        <span class="cr-score-max">/100</span>
+      </div>
+      <div class="grade-badge" id="cr-grade"></div>
+    </div>
+
+    <ul class="ox-list" id="ox-list"></ul>
+
+    <div class="cr-actions">
+      <button id="cr-retry-btn"  class="btn btn-outline">오답만 다시 풀기</button>
+      <button id="cr-other-btn"  class="btn btn-secondary">다른 카테고리</button>
+      <button id="cr-all-btn"    class="btn btn-ghost">전체 도전</button>
+    </div>
+  </section>
+
+  <!-- ⑤  FINAL-RESULT ─────────────────────── -->
+  <section id="final-result">
+    <div class="fr-header">
+      <p class="fr-subtitle">최종 결과</p>
+      <p class="fr-player">플레이어: <strong id="fr-name"></strong></p>
+      <div class="fr-score-row">
+        <span class="fr-score-big" id="fr-score">0</span>
+        <span class="fr-score-max" id="fr-score-max">/400</span>
+      </div>
+      <div class="grade-badge grade-badge-lg" id="fr-grade"></div>
+      <p class="fr-meta" id="fr-time"></p>
+      <p class="fr-rank" id="fr-rank"></p>
+    </div>
+
+    <!-- 카테고리별 바 차트 -->
+    <div class="cat-chart-wrap">
+      <h3>카테고리별 점수</h3>
+      <div id="cat-chart"></div>
+    </div>
+
+    <div class="fr-actions">
+      <button id="fr-wrong-btn"   class="btn btn-outline">오답 노트 보기</button>
+      <button id="fr-restart-btn" class="btn btn-secondary">처음부터 다시</button>
+      <button id="fr-lb-btn"      class="btn btn-ghost">리더보드</button>
+    </div>
+  </section>
+
+  <!-- ⑥  LEADERBOARD ─────────────────────── -->
+  <section id="leaderboard">
+    <div class="lb-header">
+      <h2>리더보드</h2>
+      <button class="lb-back" id="lb-back-btn">← 돌아가기</button>
+    </div>
+
+    <ol class="lb-list" id="lb-list"></ol>
+
+    <div class="lb-foot">
+      <button id="lb-clear-btn" class="btn btn-danger">기록 초기화</button>
+    </div>
+  </section>
+
+  <!-- ⑦  WRONG-NOTE ──────────────────────── -->
+  <section id="wrong-note">
+    <div class="wn-header">
+      <button class="wn-back" id="wn-back-btn">← 돌아가기</button>
+      <h2>오답 노트</h2>
+      <span class="wn-count-badge" id="wn-count"></span>
+    </div>
+
+    <div class="wn-list" id="wn-list"></div>
+
+    <div class="wn-foot">
+      <button id="wn-retry-btn" class="btn btn-outline">오답만 다시 풀기</button>
+      <button id="wn-back2-btn" class="btn btn-secondary">결과로 돌아가기</button>
+    </div>
+  </section>
+
+</div><!-- #app -->
+
+<script src="questions.js"></script>
+<script>
+/* ═══════════════════════════════════════════════════════════
+   CONSTANTS
+═══════════════════════════════════════════════════════════ */
+const TIMER_MAX  = 30;
+const LS_KEY     = 'techHomeQuizLeaderboard';
+const TIMER_CIRC = 2 * Math.PI * 22; // ≈ 138.23  (r=22, viewBox 52×52)
+
+const CAT_INFO = {
+  tech:   { label: '기술 시스템',      icon: '⚙️', color: '#5b8dee' },
+  life:   { label: '생명 기술',        icon: '🌱', color: '#43c89e' },
+  energy: { label: '에너지·전기·전자', icon: '⚡', color: '#f9a825' },
+  home:   { label: '가정생활과 안전',  icon: '🏠', color: '#f06292' },
+};
+
+/* ═══════════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════════ */
+const state = {
+  playerName:       '',
+  mode:             'all',   // 'all' | 'category' | 'retry'
+  selectedCategory: null,
+
+  questionPool:   [],
+  currentIndex:   0,
+  userAnswers:    [],        // {questionId, chosen(-1=timeout), correct}
+
+  score:          0,
+  categoryScores: {
+    tech:   { correct: 0, total: 0 },
+    life:   { correct: 0, total: 0 },
+    energy: { correct: 0, total: 0 },
+    home:   { correct: 0, total: 0 },
+  },
+
+  currentView:  'home',
+  prevView:     'home',
+
+  timerHandle:  null,
+  timerValue:   0,
+
+  gameStartTime: 0,
+  gameDuration:  0,
+
+  lastEntryId:  null,
+  leaderboard:  [],
+};
+
+/* Prevents double-answer on same question */
+let answerLocked   = false;
+let feedbackLocked = false;
+
+/* ═══════════════════════════════════════════════════════════
+   UTILITIES
+═══════════════════════════════════════════════════════════ */
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function formatTime(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function getGrade(pct) {
+  if (pct >= 100) return 'S';
+  if (pct >= 80)  return 'A';
+  if (pct >= 60)  return 'B';
+  if (pct >= 40)  return 'C';
+  return 'D';
+}
+
+function gradeClass(g) {
+  return 'grade-' + g.toLowerCase();
+}
+
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function setCatBadge(el, cat) {
+  const info = CAT_INFO[cat];
+  el.textContent = `${info.icon} ${info.label}`;
+  el.style.color       = info.color;
+  el.style.background  = info.color + '22';
+  el.style.borderColor = info.color + '55';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   KEYBOARD HANDLER (single instance)
+═══════════════════════════════════════════════════════════ */
+let _kh = null;
+
+function setKeyHandlers(viewId) {
+  if (_kh) { document.removeEventListener('keydown', _kh); _kh = null; }
+  if (viewId === 'quiz') {
+    _kh = (e) => {
+      const map = { '1': 0, '2': 1, '3': 2, '4': 3 };
+      if (map[e.key] !== undefined) selectOption(map[e.key]);
+    };
+    document.addEventListener('keydown', _kh);
+  } else if (viewId === 'feedback') {
+    _kh = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nextQuestion(); }
+    };
+    document.addEventListener('keydown', _kh);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   VIEW MANAGEMENT
+═══════════════════════════════════════════════════════════ */
+function showView(id) {
+  const prev = state.currentView;
+  document.querySelectorAll('#app section').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  if (el) {
+    el.classList.add('active');
+    el.scrollTop = 0;
+    state.prevView   = prev;
+    state.currentView = id;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   FLASH EFFECT
+═══════════════════════════════════════════════════════════ */
+function flashScreen(isCorrect) {
+  const ov = document.getElementById('flash-overlay');
+  ov.className = '';
+  void ov.offsetWidth;
+  ov.className = isCorrect ? 'flash-correct' : 'flash-wrong';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TIMER
+═══════════════════════════════════════════════════════════ */
+function stopTimer() {
+  if (state.timerHandle !== null) {
+    clearInterval(state.timerHandle);
+    state.timerHandle = null;
+  }
+}
+
+function updateTimerRing(remaining) {
+  const fg  = document.getElementById('timer-fg');
+  const num = document.getElementById('timer-num');
+  if (!fg || !num) return;
+
+  const offset = TIMER_CIRC * (1 - remaining / TIMER_MAX);
+  fg.style.strokeDashoffset = offset;
+  num.textContent = remaining;
+
+  // 10초 이하 → 경고색(빨강), 초과 → 기본색(파랑)
+  if (remaining <= 10) {
+    fg.style.stroke = 'var(--wrong)';
+    num.style.color = 'var(--wrong)';
+  } else {
+    fg.style.stroke = 'var(--primary)';
+    num.style.color = 'var(--text)';
+  }
+}
+
+function startTimer() {
+  stopTimer();
+  state.timerValue = TIMER_MAX;
+
+  // Reset ring instantly (disable transition, set to full, re-enable)
+  const fg  = document.getElementById('timer-fg');
+  const num = document.getElementById('timer-num');
+  if (fg) {
+    fg.style.transition      = 'none';
+    fg.style.strokeDashoffset = '0';
+    fg.style.stroke           = 'var(--primary)';
+    void fg.offsetWidth;
+    fg.style.transition = `stroke-dashoffset 1s linear, stroke .25s`;
+  }
+  if (num) { num.textContent = TIMER_MAX; num.style.color = 'var(--text)'; }
+
+  state.timerHandle = setInterval(() => {
+    state.timerValue--;
+    updateTimerRing(state.timerValue);
+    if (state.timerValue <= 0) {
+      stopTimer();
+      if (!answerLocked) {
+        answerLocked = true;
+        submitAnswer(-1); // timeout
+      }
+    }
+  }, 1000);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   LOCAL STORAGE
+═══════════════════════════════════════════════════════════ */
+function loadLeaderboard() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveToLeaderboard() {
+  if (state.mode === 'retry') return; // 오답 재도전은 저장 제외
+  try {
+    const entry = {
+      id:       Date.now(),
+      name:     state.playerName || '익명',
+      score:    state.score,
+      maxScore: state.questionPool.length * 10,
+      time:     state.gameDuration,
+      cat:      state.selectedCategory || 'all',
+      date:     new Date().toLocaleDateString('ko-KR'),
+    };
+
+    let lb = loadLeaderboard();
+    lb.push(entry);
+    lb.sort((a, b) => {
+      const pa = a.score / a.maxScore;
+      const pb = b.score / b.maxScore;
+      return pb - pa || a.time - b.time;
+    });
+    lb = lb.slice(0, 10);
+
+    localStorage.setItem(LS_KEY, JSON.stringify(lb));
+
+    state.lastEntryId = entry.id;
+    state.leaderboard = lb;
+  } catch (e) {
+    console.warn('[quiz] 리더보드 저장 실패:', e);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   HOME SCREEN INIT
+═══════════════════════════════════════════════════════════ */
+function initHome() {
+  const nameInput = document.getElementById('name-input');
+
+  function getName() { return nameInput.value.trim() || '익명'; }
+
+  // 카테고리 카드 클릭 → 해당 카테고리 10문제 즉시 시작
+  document.querySelectorAll('.cat-card').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.playerName = getName();
+      startGame('category', btn.dataset.cat);
+    });
+  });
+
+  // 전체 도전 40문제 버튼
+  document.getElementById('all-mode-btn').addEventListener('click', () => {
+    state.playerName = getName();
+    startGame('all', null);
+  });
+
+  // Enter 키 → 전체 도전 시작
+  nameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      state.playerName = getName();
+      startGame('all', null);
+    }
+  });
+}
+
+function goHome() {
+  stopTimer();
+  setKeyHandlers(null);
+  renderMiniLeaderboard();
+  showView('home');
+}
+
+// cat-result "다른 카테고리" → 홈으로 (카드에서 선택)
+const goHomeCategoryMode = goHome;
+
+/* ═══════════════════════════════════════════════════════════
+   GAME FLOW
+═══════════════════════════════════════════════════════════ */
+function startGame(mode, category = null) {
+  stopTimer();
+  setKeyHandlers(null);
+
+  state.mode             = mode;
+  state.selectedCategory = category;
+  state.currentIndex     = 0;
+  state.userAnswers      = [];
+  state.score            = 0;
+  state.categoryScores   = {
+    tech:   { correct: 0, total: 0 },
+    life:   { correct: 0, total: 0 },
+    energy: { correct: 0, total: 0 },
+    home:   { correct: 0, total: 0 },
+  };
+  state.gameStartTime = Date.now();
+  state.gameDuration  = 0;
+  state.lastEntryId   = null;
+
+  const pool = category
+    ? QUESTIONS.filter(q => q.category === category)
+    : [...QUESTIONS];
+  state.questionPool = shuffle(pool);
+
+  showView('quiz');
+  renderQuiz();
+}
+
+/* ─────────────────── QUIZ ─────────────────── */
+function renderQuiz() {
+  answerLocked = false;
+  feedbackLocked = false;
+
+  const q     = state.questionPool[state.currentIndex];
+  const total = state.questionPool.length;
+
+  // Progress
+  document.getElementById('q-num').textContent      = `${state.currentIndex + 1} / ${total}`;
+  document.getElementById('q-score-txt').textContent = `${state.score}점`;
+  document.getElementById('progress-fill').style.width =
+    `${(state.currentIndex / total) * 100}%`;
+
+  // Category badge
+  setCatBadge(document.getElementById('q-cat-badge'), q.category);
+
+  // Question text
+  document.getElementById('q-text').textContent = q.question;
+
+  // Options
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt;
+    btn.addEventListener('click', () => selectOption(i));
+    grid.appendChild(btn);
+  });
+
+  startTimer();
+  setKeyHandlers('quiz');
+}
+
+function selectOption(idx) {
+  if (answerLocked) return;
+  answerLocked = true;
+  stopTimer();
+  submitAnswer(idx);
+}
+
+function submitAnswer(chosen) {
+  const q       = state.questionPool[state.currentIndex];
+  const correct = chosen !== -1 && chosen === q.answer;
+
+  state.userAnswers.push({ questionId: q.id, chosen, correct });
+
+  if (correct) {
+    state.score += 10;
+    state.categoryScores[q.category].correct++;
+  }
+  state.categoryScores[q.category].total++;
+
+  // Highlight chosen options
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.answer)                btn.classList.add('is-correct');
+    if (i === chosen && !correct)      btn.classList.add('is-wrong');
+  });
+
+  flashScreen(correct);
+
+  setTimeout(() => {
+    renderFeedback(q, chosen, correct);
+    showView('feedback');
+  }, 550);
+}
+
+/* ─────────────────── FEEDBACK ─────────────────── */
+function renderFeedback(q, chosen, correct) {
+  feedbackLocked = false;
+
+  const iconWrap = document.getElementById('fb-icon-wrap');
+  const iconEl   = document.getElementById('fb-icon-emoji');
+  const labelEl  = document.getElementById('fb-label');
+
+  let cls, emoji, label;
+  if (chosen === -1) {
+    cls = 'timeout'; emoji = '⏰'; label = '시간 초과!';
+  } else if (correct) {
+    cls = 'correct'; emoji = '✓'; label = '정답!';
+  } else {
+    cls = 'wrong';   emoji = '✗'; label = '오답!';
+  }
+
+  iconWrap.className = `fb-icon-wrap ${cls}`;
+  iconEl.textContent = emoji;
+  labelEl.className  = `fb-label ${cls}`;
+  labelEl.textContent = label;
+
+  document.getElementById('fb-question').textContent = q.question;
+
+  const answersEl = document.getElementById('fb-answers');
+  answersEl.innerHTML = '';
+
+  if (chosen === -1) {
+    answersEl.innerHTML =
+      `<div class="fb-answer timeout"><span class="fb-answer-mark">⏰</span>시간 초과 — 답을 선택하지 못했습니다</div>`;
+  } else if (!correct) {
+    answersEl.innerHTML +=
+      `<div class="fb-answer wrong"><span class="fb-answer-mark">✗</span>${escHtml(q.options[chosen])}</div>`;
+  }
+  answersEl.innerHTML +=
+    `<div class="fb-answer correct"><span class="fb-answer-mark">✓</span>${escHtml(q.options[q.answer])}</div>`;
+
+  document.getElementById('fb-expl').textContent = q.explanation;
+
+  // 마지막 문제면 "결과 보기", 아니면 "다음 문제"
+  const isLast = state.currentIndex === state.questionPool.length - 1;
+  const nextBtn = document.getElementById('fb-next-btn');
+  nextBtn.textContent = isLast ? '결과 보기 →' : '다음 문제 →';
+  nextBtn.onclick = nextQuestion;
+  setKeyHandlers('feedback');
+}
+
+function nextQuestion() {
+  if (feedbackLocked) return;
+  feedbackLocked = true;
+  setKeyHandlers(null);
+
+  state.currentIndex++;
+  if (state.currentIndex >= state.questionPool.length) {
+    endQuiz();
+  } else {
+    showView('quiz');
+    renderQuiz();
+  }
+}
+
+function endQuiz() {
+  state.gameDuration = Math.floor((Date.now() - state.gameStartTime) / 1000);
+  stopTimer();
+  setKeyHandlers(null);
+
+  if (state.mode === 'category') {
+    renderCatResult();
+    showView('cat-result');
+  } else {
+    saveToLeaderboard();
+    renderFinalResult();
+    showView('final-result');
+  }
+}
+
+/* ─────────────────── CAT-RESULT ─────────────────── */
+function renderCatResult() {
+  const cat   = state.selectedCategory;
+  const cs    = state.categoryScores[cat];
+  const score = cs.correct * 10;
+  const grade = getGrade(score);
+
+  setCatBadge(document.getElementById('cr-badge'), cat);
+
+  document.getElementById('cr-score').textContent = score;
+  const gradeEl = document.getElementById('cr-grade');
+  gradeEl.textContent = grade;
+  gradeEl.className   = `grade-badge ${gradeClass(grade)}`;
+
+  // OX list
+  const list = document.getElementById('ox-list');
+  list.innerHTML = '';
+  state.userAnswers.forEach(ans => {
+    const q  = QUESTIONS.find(q => q.id === ans.questionId);
+    const li = document.createElement('li');
+    li.className = `ox-item ${ans.correct ? 'correct' : 'wrong'}`;
+    li.innerHTML = `
+      <span class="ox-mark">${ans.correct ? 'O' : 'X'}</span>
+      <span>${escHtml(q.question)}</span>`;
+    list.appendChild(li);
+  });
+
+  document.getElementById('cr-retry-btn').onclick = retryWrongAnswers;
+  document.getElementById('cr-other-btn').onclick = goHomeCategoryMode;
+  document.getElementById('cr-all-btn').onclick   = () => {
+    state.playerName = state.playerName || '익명';
+    startGame('all', null);
+  };
+}
+
+/* ─────────────────── FINAL-RESULT ─────────────────── */
+function renderFinalResult() {
+  const maxScore = state.questionPool.length * 10;
+  const pct      = maxScore > 0 ? (state.score / maxScore) * 100 : 0;
+  const grade    = getGrade(pct);
+
+  document.getElementById('fr-name').textContent      = escHtml(state.playerName || '익명');
+  document.getElementById('fr-score').textContent     = state.score;
+  document.getElementById('fr-score-max').textContent = `/${maxScore}`;
+  document.getElementById('fr-time').textContent      = `소요 시간: ${formatTime(state.gameDuration)}`;
+
+  const gradeEl = document.getElementById('fr-grade');
+  gradeEl.textContent = grade;
+  gradeEl.className   = `grade-badge grade-badge-lg ${gradeClass(grade)}`;
+
+  // Rank
+  const rankEl = document.getElementById('fr-rank');
+  if (state.lastEntryId !== null) {
+    const lb   = loadLeaderboard();
+    const rank = lb.findIndex(e => e.id === state.lastEntryId) + 1;
+    rankEl.textContent = rank > 0 ? `🏆 리더보드 ${rank}위 기록!` : '';
+  } else {
+    rankEl.textContent = '';
+  }
+
+  renderCatChart();
+
+  // Confetti if >= 60%
+  if (pct >= 60) setTimeout(launchConfetti, 400);
+
+  document.getElementById('fr-wrong-btn').onclick   = () => {
+    renderWrongNote();
+    showView('wrong-note');
+  };
+  document.getElementById('fr-restart-btn').onclick = goHome;
+  document.getElementById('fr-lb-btn').onclick      = () => {
+    renderLeaderboard();
+    showView('leaderboard');
+  };
+}
+
+function renderCatChart() {
+  const chart = document.getElementById('cat-chart');
+  chart.innerHTML = '';
+
+  Object.entries(state.categoryScores).forEach(([cat, cs]) => {
+    if (cs.total === 0) return;
+    const info = CAT_INFO[cat];
+    const pct  = Math.round((cs.correct / cs.total) * 100);
+    const pts  = cs.correct * 10;
+
+    const row = document.createElement('div');
+    row.className = 'chart-row';
+    row.innerHTML = `
+      <div class="chart-top">
+        <span class="chart-lbl">${info.icon} ${info.label}</span>
+        <span class="chart-pts">${pts}<small>/100</small></span>
+      </div>
+      <div class="chart-track">
+        <div class="chart-fill" style="background:${info.color};width:0%"></div>
+      </div>`;
+    chart.appendChild(row);
+
+    // Trigger bar animation after paint
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      row.querySelector('.chart-fill').style.width = `${pct}%`;
+    }));
+  });
+}
+
+/* ─────────────────── LEADERBOARD ─────────────────── */
+function renderLeaderboard() {
+  const lb   = loadLeaderboard();
+  const list = document.getElementById('lb-list');
+  list.innerHTML = '';
+
+  if (lb.length === 0) {
+    list.innerHTML = '<li class="lb-empty">아직 기록이 없습니다.</li>';
+    return;
+  }
+
+  const medals = ['🥇', '🥈', '🥉'];
+  lb.forEach((entry, i) => {
+    const li = document.createElement('li');
+    li.className = 'lb-item' + (entry.id === state.lastEntryId ? ' my-record' : '');
+
+    const catLabel = entry.cat === 'all'
+      ? '전체 40문제'
+      : (CAT_INFO[entry.cat]?.label || entry.cat) + ' 10문제';
+
+    li.innerHTML = `
+      <span class="lb-rank">${i < 3 ? medals[i] : `${i + 1}`}</span>
+      <div class="lb-info">
+        <span class="lb-name">${escHtml(entry.name)}</span>
+        <span class="lb-meta">${catLabel} · ${entry.date} · ⏱ ${formatTime(entry.time)}</span>
+      </div>
+      <span class="lb-score">${entry.score}<small>/${entry.maxScore}</small></span>`;
+    list.appendChild(li);
+  });
+
+  document.getElementById('lb-back-btn').onclick = () => {
+    showView(state.prevView === 'final-result' ? 'final-result' : 'home');
+  };
+  document.getElementById('lb-clear-btn').onclick = () => {
+    if (!confirm('리더보드 기록을 모두 삭제할까요?')) return;
+    try { localStorage.removeItem(LS_KEY); } catch (e) { /* ignore */ }
+    state.lastEntryId = null;
+    state.leaderboard = [];
+    renderLeaderboard();
+  };
+}
+
+/* ─────────────────── WRONG NOTE ─────────────────── */
+function renderWrongNote() {
+  const wrongs = state.userAnswers.filter(a => !a.correct);
+  const list   = document.getElementById('wn-list');
+
+  document.getElementById('wn-count').textContent = `${wrongs.length}문제`;
+  list.innerHTML = '';
+
+  if (wrongs.length === 0) {
+    list.innerHTML = '<p class="wn-empty">오답이 없습니다! 완벽한 점수입니다 🎉</p>';
+    document.getElementById('wn-retry-btn').style.display = 'none';
+  } else {
+    document.getElementById('wn-retry-btn').style.display = '';
+    wrongs.forEach((ans, idx) => {
+      const q    = QUESTIONS.find(q => q.id === ans.questionId);
+      const info = CAT_INFO[q.category];
+      const card = document.createElement('div');
+      card.className = 'wn-card';
+
+      const chosenHtml = ans.chosen === -1
+        ? `<div class="wn-answer timeout">⏰ 시간 초과</div>`
+        : `<div class="wn-answer wrong">✗ 내 답: ${escHtml(q.options[ans.chosen])}</div>`;
+
+      card.innerHTML = `
+        <div class="wn-card-top">
+          <span class="cat-badge" style="color:${info.color};background:${info.color}22;border-color:${info.color}55">
+            ${info.icon} ${info.label}
+          </span>
+          <span class="wn-seq">${idx + 1}</span>
+        </div>
+        <p class="wn-question">${escHtml(q.question)}</p>
+        <div class="wn-answers">
+          ${chosenHtml}
+          <div class="wn-answer correct">✓ 정답: ${escHtml(q.options[q.answer])}</div>
+        </div>
+        <p class="wn-expl">${escHtml(q.explanation)}</p>`;
+      list.appendChild(card);
+    });
+  }
+
+  document.getElementById('wn-retry-btn').onclick = retryWrongAnswers;
+  document.getElementById('wn-back2-btn').onclick = () => showView('final-result');
+  document.getElementById('wn-back-btn').onclick  = () => showView('final-result');
+}
+
+/* ─────────────────── RETRY WRONG ─────────────────── */
+function retryWrongAnswers() {
+  const wrongIds  = state.userAnswers.filter(a => !a.correct).map(a => a.questionId);
+  const wrongPool = QUESTIONS.filter(q => wrongIds.includes(q.id));
+  if (wrongPool.length === 0) return;
+
+  stopTimer();
+  setKeyHandlers(null);
+
+  state.mode             = 'retry';
+  state.selectedCategory = null;
+  state.questionPool     = shuffle(wrongPool);
+  state.currentIndex     = 0;
+  state.userAnswers      = [];
+  state.score            = 0;
+  state.categoryScores   = {
+    tech:   { correct: 0, total: 0 },
+    life:   { correct: 0, total: 0 },
+    energy: { correct: 0, total: 0 },
+    home:   { correct: 0, total: 0 },
+  };
+  state.gameStartTime = Date.now();
+  state.gameDuration  = 0;
+  state.lastEntryId   = null;
+
+  showView('quiz');
+  renderQuiz();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CONFETTI
+═══════════════════════════════════════════════════════════ */
+function launchConfetti() {
+  const existing = document.getElementById('confetti-canvas');
+  if (existing) existing.remove();
+
+  const canvas = document.createElement('canvas');
+  canvas.id = 'confetti-canvas';
+  canvas.style.cssText =
+    'position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;';
+  document.body.appendChild(canvas);
+
+  const ctx = canvas.getContext('2d');
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const colors = ['#4f8ef7','#22c55e','#f59e0b','#ef4444','#a855f7','#ec4899','#ffd700'];
+
+  const particles = Array.from({ length: 160 }, () => ({
+    x:    Math.random() * canvas.width,
+    y:    -12 - Math.random() * 60,
+    w:    Math.random() * 10 + 5,
+    h:    Math.random() * 5  + 3,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    vx:   (Math.random() - 0.5) * 4,
+    vy:   Math.random() * 3 + 1.5,
+    rot:  Math.random() * 360,
+    rv:   (Math.random() - 0.5) * 9,
+    alpha: 1,
+  }));
+
+  const start = Date.now();
+  let raf;
+
+  function draw() {
+    const elapsed = Date.now() - start;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    let alive = 0;
+    particles.forEach(p => {
+      p.x   += p.vx;
+      p.y   += p.vy;
+      p.vy  += 0.06;
+      p.rot += p.rv;
+      if (elapsed > 1800) p.alpha = Math.max(0, 1 - (elapsed - 1800) / 1200);
+      if (p.alpha <= 0) return;
+      alive++;
+
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.translate(p.x, p.y);
+      ctx.rotate((p.rot * Math.PI) / 180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+
+    if (alive > 0 && elapsed < 3000) {
+      raf = requestAnimationFrame(draw);
+    } else {
+      cancelAnimationFrame(raf);
+      canvas.remove();
+    }
+  }
+  draw();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MINI LEADERBOARD (홈 화면 상위 3위)
+═══════════════════════════════════════════════════════════ */
+function renderMiniLeaderboard() {
+  const board = document.getElementById('mini-lb-board');
+  if (!board) return;
+
+  const lb = loadLeaderboard();
+  board.innerHTML = '';
+
+  if (lb.length === 0) {
+    board.innerHTML = '<div class="mini-lb-empty">아직 기록이 없습니다. 첫 도전을 해보세요!</div>';
+    return;
+  }
+
+  const medals = ['🥇', '🥈', '🥉'];
+  lb.slice(0, 3).forEach((entry, i) => {
+    const catLabel = entry.cat === 'all'
+      ? '전체'
+      : (CAT_INFO[entry.cat]?.label || entry.cat);
+
+    const div = document.createElement('div');
+    div.className = 'mini-lb-item';
+    div.innerHTML = `
+      <span class="mini-lb-rank">${medals[i]}</span>
+      <div class="mini-lb-info">
+        <span class="mini-lb-name">${escHtml(entry.name)}</span>
+        <span class="mini-lb-meta">${catLabel} · ${formatTime(entry.time)}</span>
+      </div>
+      <span class="mini-lb-score">${entry.score}<small style="color:var(--text-sub);font-size:.7rem">/${entry.maxScore}</small></span>`;
+    board.appendChild(div);
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════════ */
+(function init() {
+  initHome();
+  renderMiniLeaderboard();
+  showView('home');
+  console.log('[quiz] 초기화 완료 — TIMER_MAX:', TIMER_MAX);
+})();
+</script>
+</body>
+</html>
